@@ -14,7 +14,7 @@
 - תמיכה RTL מלאה (עברית)
 
 ## Tech Stack
-Python, FastAPI, Anthropic SDK, OpenAI SDK, Google Generative AI, Mistral SDK, Vanilla JS, SSE
+Python, FastAPI, Anthropic SDK, OpenAI SDK, Google Gen AI SDK, Mistral SDK, Vanilla JS, SSE
 
 ## לינקים
 - Live / Demo: <!-- TODO: בדוק ידנית -->

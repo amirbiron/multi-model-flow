@@ -3,7 +3,6 @@ Multi-Model Opinion Flow - FastAPI Server
 """
 
 from fastapi import FastAPI, HTTPException
-from activity_reporter import create_reporter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, StreamingResponse
@@ -15,12 +14,9 @@ import json
 from ..flow import MultiModelFlow
 from ..config import config, get_models_with_status
 
-# דיווח פעילות למונגו
-reporter = create_reporter(
-    mongodb_uri="mongodb+srv://mumin:M43M2TFgLfGvhBwY@muminai.tm6x81b.mongodb.net/?retryWrites=true&w=majority&appName=muminAI",
-    service_id="srv-d625ql15pdvs73b8tubg",
-    service_name="multi-model-flow"
-)
+# מודל ברמת מאמץ גבוהה עשוי לחשוב דקות ארוכות. בלי תעבורה בזמן הזה רשתות
+# ופרוקסי עלולים לסגור את החיבור, ולכן שולחים הערת SSE ריקה שהלקוח מתעלם ממנה.
+KEEPALIVE_SECONDS = 15
 
 app = FastAPI(
     title="Multi-Model Opinion Flow",
@@ -79,9 +75,6 @@ async def ask_question(request: QuestionRequest):
     שולח שאלה למודלים ומחזיר תשובות ב-streaming.
     כל תשובה נשלחת כ-Server-Sent Event.
     """
-    # דיווח פעילות (ב-thread נפרד כדי לא לחסום את ה-event loop)
-    asyncio.create_task(asyncio.to_thread(reporter.report_activity, 0))
-
     flow = MultiModelFlow(model_order=request.models)
     available = flow.get_available_models()
 
@@ -109,8 +102,16 @@ async def ask_question(request: QuestionRequest):
                 # בניית הפרומפט
                 prompt = model._build_chain_prompt(request.question, previous_responses)
 
-                # שליחה למודל
-                response = await model.generate(prompt)
+                # שליחה למודל, עם אות חיים ללקוח כל עוד אין תשובה
+                task = asyncio.create_task(model.generate(prompt))
+                try:
+                    while not (await asyncio.wait({task}, timeout=KEEPALIVE_SECONDS))[0]:
+                        yield ": keep-alive\n\n"
+                    response = task.result()
+                finally:
+                    # אם הלקוח התנתק: asyncio.wait לא מבטל את המשימה בעצמו, ובקשה שעוד
+                    # מחכה בתור הייתה נשלחת לספק. קריאה שכבר התחילה תמשיך ברקע עד סופה.
+                    task.cancel()
 
                 if response.success:
                     previous_responses.append((model.name, response.content))

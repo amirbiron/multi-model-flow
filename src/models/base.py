@@ -22,9 +22,10 @@ class BaseModel(ABC):
     כל מודל חייב לממש את המתודה `generate`.
     """
 
-    def __init__(self, api_key: str, model_id: str):
+    def __init__(self, api_key: str, model_id: str, effort: Optional[str] = None):
         self.api_key = api_key
         self.model_id = model_id
+        self.effort = effort  # רמת מאמץ החשיבה, רק במודלים שמקבלים אותה
 
     @property
     @abstractmethod
@@ -44,6 +45,37 @@ class BaseModel(ABC):
             ModelResponse עם התשובה בפורמט Markdown
         """
         pass
+
+    def _build_response(
+        self,
+        text: Optional[str],
+        stop_reason: Optional[str],
+        completed: bool
+    ) -> ModelResponse:
+        """
+        בונה ModelResponse מתשובת הספק, בלי להסתיר תשובה ריקה או קטועה.
+
+        Args:
+            text: הטקסט שהמודל החזיר
+            stop_reason: סיבת העצירה כפי שהספק דיווח עליה
+            completed: האם המודל סיים את התשובה בעצמו
+
+        Returns:
+            כישלון אם אין טקסט. אם התשובה נקטעה - הטקסט שהתקבל עם הערה גלויה,
+            כדי שגם המשתמש וגם המודל הבא בשרשרת ידעו שהיא חלקית.
+        """
+        if not text or not text.strip():
+            return ModelResponse(
+                content="",
+                model_name=self.name,
+                success=False,
+                error=f"המודל לא החזיר טקסט (סיבת עצירה: {stop_reason})"
+            )
+
+        if not completed:
+            text += f"\n\n> ⚠️ **התשובה לא הושלמה** (סיבת עצירה: {stop_reason})"
+
+        return ModelResponse(content=text, model_name=self.name, success=True)
 
     def _build_chain_prompt(
         self,

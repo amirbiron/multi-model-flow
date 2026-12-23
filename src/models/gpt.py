@@ -6,6 +6,10 @@ import asyncio
 from openai import OpenAI
 from .base import BaseModel, ModelResponse
 
+# האירועים שסוגרים את הסטרים ומחזיקים את התשובה המלאה.
+# לא משתמשים ב-get_final_response של ה-SDK: בתשובה קטועה הוא זורק שגיאה והטקסט אובד.
+_FINAL_EVENTS = {"response.completed", "response.incomplete", "response.failed"}
+
 
 class GPTModel(BaseModel):
     """מודל GPT של OpenAI"""
@@ -19,20 +23,36 @@ class GPTModel(BaseModel):
         try:
             client = OpenAI(api_key=self.api_key)
 
-            response = client.chat.completions.create(
+            # בלי max_output_tokens - התקרה היא זו של המודל עצמו.
+            # store=False כי Responses API שומר תשובות אצל OpenAI כברירת מחדל.
+            stream = client.responses.create(
                 model=self.model_id,
-                messages=[
-                    {"role": "user", "content": prompt}
-                ],
-                max_tokens=4096
+                input=prompt,
+                reasoning={"effort": self.effort},
+                store=False,
+                stream=True
             )
 
-            content = response.choices[0].message.content
+            response = None
+            for event in stream:
+                if event.type in _FINAL_EVENTS:
+                    response = event.response
 
-            return ModelResponse(
-                content=content,
-                model_name=self.name,
-                success=True
+            if response is None:
+                raise RuntimeError("החיבור נסגר לפני שהתשובה הסתיימה")
+            if response.status == "failed":
+                raise RuntimeError(
+                    response.error.message if response.error else "הבקשה נכשלה"
+                )
+
+            stop_reason = response.status
+            if response.incomplete_details:
+                stop_reason = response.incomplete_details.reason
+
+            return self._build_response(
+                response.output_text,
+                stop_reason=stop_reason,
+                completed=response.status == "completed"
             )
 
         except Exception as e:
