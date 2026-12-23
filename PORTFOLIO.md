@@ -13,7 +13,7 @@ stack:
   - Uvicorn
   - Anthropic SDK (Claude)
   - OpenAI SDK (GPT, Grok, Perplexity)
-  - Google Generative AI SDK (Gemini)
+  - Google Gen AI SDK (Gemini)
   - Mistral AI SDK
   - Vanilla JavaScript
   - marked.js

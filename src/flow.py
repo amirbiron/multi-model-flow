@@ -68,21 +68,24 @@ class MultiModelFlow:
         if config.claude_api_key:
             self.models["claude"] = ClaudeModel(
                 api_key=config.claude_api_key,
-                model_id=config.claude_model
+                model_id=config.claude_model,
+                effort=config.claude_effort
             )
 
         # Gemini
         if config.gemini_api_key:
             self.models["gemini"] = GeminiModel(
                 api_key=config.gemini_api_key,
-                model_id=config.gemini_model
+                model_id=config.gemini_model,
+                effort=config.gemini_effort
             )
 
         # GPT
         if config.openai_api_key:
             self.models["gpt"] = GPTModel(
                 api_key=config.openai_api_key,
-                model_id=config.gpt_model
+                model_id=config.gpt_model,
+                effort=config.gpt_effort
             )
 
         # Mistral

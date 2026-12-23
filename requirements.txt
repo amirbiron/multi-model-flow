@@ -5,10 +5,12 @@ fastapi>=0.109.0           # API Server
 uvicorn[standard]>=0.27.0  # ASGI Server
 
 # LLM SDKs
-anthropic>=0.40.0          # Claude
-google-generativeai>=0.8.0 # Gemini
-openai>=1.50.0             # GPT, Grok, Perplexity
-mistralai>=2.0.0           # Mistral
+# חסומים לגרסה הראשית שנבדקה: המעבר של ה-SDKs ל-httpx2 כבר שבר כאן את עליית השרת
+anthropic>=2.25.0,<3       # Claude
+google-genai>=3.12.0,<4    # Gemini
+openai>=3.76.1,<4          # GPT, Grok, Perplexity
+mistralai>=3.14.0,<4       # Mistral
+httpx2>=2.13.0,<3          # סיווג שגיאות רשת של Mistral (src/models/mistral.py)
 
 # Utilities
 python-dotenv>=1.0.0       # טעינת .env

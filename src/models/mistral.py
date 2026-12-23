@@ -5,7 +5,7 @@
 import asyncio
 import time
 
-import httpx
+import httpx2
 from mistralai.client import Mistral
 
 from .base import BaseModel, ModelResponse
@@ -20,7 +20,7 @@ _RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
 
 def _is_transient(error: Exception) -> bool:
     """מחזיר True רק עבור שגיאות רשת/שרת זמניות."""
-    if isinstance(error, (httpx.TimeoutException, httpx.NetworkError)):
+    if isinstance(error, (httpx2.TimeoutException, httpx2.NetworkError)):
         return True
     # MistralError מחזיק status_code; 4xx שהם permanent לא ננסה שוב
     status = getattr(error, "status_code", None)
@@ -47,11 +47,11 @@ class MistralModel(BaseModel):
                         {"role": "user", "content": prompt}
                     ]
                 )
-                content = response.choices[0].message.content
-                return ModelResponse(
-                    content=content,
-                    model_name=self.name,
-                    success=True
+                choice = response.choices[0]
+                return self._build_response(
+                    choice.message.content,
+                    stop_reason=choice.finish_reason,
+                    completed=choice.finish_reason not in ("length", "model_length")
                 )
             except Exception as e:
                 last_error = e

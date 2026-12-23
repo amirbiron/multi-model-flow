@@ -22,15 +22,18 @@ class Config:
 
     # Claude
     claude_api_key: Optional[str] = None
-    claude_model: str = "claude-sonnet-4-20250514"
+    claude_model: str = "claude-opus-5-6"
+    claude_effort: str = "xhigh"  # low / medium / high / xhigh / max
 
     # Gemini
     gemini_api_key: Optional[str] = None
-    gemini_model: str = "gemini-3.1-pro-preview"
+    gemini_model: str = "gemini-4-neon"
+    gemini_effort: str = "high"  # low / medium / high / xhigh
 
     # OpenAI (GPT)
     openai_api_key: Optional[str] = None
-    gpt_model: str = "gpt-4o"
+    gpt_model: str = "gpt-6.3-astra"
+    gpt_effort: str = "xhigh"  # low / medium / high / xhigh / max
 
     # Mistral
     mistral_api_key: Optional[str] = None

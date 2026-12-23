@@ -29,16 +29,15 @@ class GrokModel(BaseModel):
                 model=self.model_id,
                 messages=[
                     {"role": "user", "content": prompt}
-                ],
-                max_tokens=4096
+                ]
             )
 
-            content = response.choices[0].message.content
+            choice = response.choices[0]
 
-            return ModelResponse(
-                content=content,
-                model_name=self.name,
-                success=True
+            return self._build_response(
+                choice.message.content,
+                stop_reason=choice.finish_reason,
+                completed=choice.finish_reason != "length"
             )
 
         except Exception as e:
