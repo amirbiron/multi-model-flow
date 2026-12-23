@@ -104,9 +104,14 @@ async def ask_question(request: QuestionRequest):
 
                 # שליחה למודל, עם אות חיים ללקוח כל עוד אין תשובה
                 task = asyncio.create_task(model.generate(prompt))
-                while not (await asyncio.wait({task}, timeout=KEEPALIVE_SECONDS))[0]:
-                    yield ": keep-alive\n\n"
-                response = task.result()
+                try:
+                    while not (await asyncio.wait({task}, timeout=KEEPALIVE_SECONDS))[0]:
+                        yield ": keep-alive\n\n"
+                    response = task.result()
+                finally:
+                    # אם הלקוח התנתק: asyncio.wait לא מבטל את המשימה בעצמו, ובקשה שעוד
+                    # מחכה בתור הייתה נשלחת לספק. קריאה שכבר התחילה תמשיך ברקע עד סופה.
+                    task.cancel()
 
                 if response.success:
                     previous_responses.append((model.name, response.content))
