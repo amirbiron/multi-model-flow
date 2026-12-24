@@ -30,6 +30,10 @@ class GPTModel(BaseModel):
                 input=prompt,
                 reasoning={"effort": self.effort},
                 store=False,
+                # explicit בלי אף נקודת עצירה = אין כתיבה למטמון. כל פרומפט כאן חד-פעמי,
+                # וכתיבה עולה פי 1.25 ממחיר הקלט.
+                # מקור: https://developers.openai.com/api/docs/guides/prompt-caching
+                prompt_cache_options={"mode": "explicit"},
                 stream=True
             )
 
