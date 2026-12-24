@@ -38,6 +38,12 @@ class GeminiModel(BaseModel):
                         max_output_tokens=_MAX_OUTPUT_TOKENS,
                         thinking_config=types.ThinkingConfig(
                             thinking_level=self.effort
+                        ),
+                        # כל פרומפט כאן חד-פעמי, ולכן כתיבה למטמון רק מייקרת את הקלט
+                        # (פי 1.25, החל מ-12 בינואר 2027).
+                        # מקור: https://ai.google.dev/gemini-api/docs/caching?generate-content=true#opt-out-cache-writes
+                        cache_control=types.RequestCacheControl(
+                            mode=types.RequestCacheControlMode.OFF
                         )
                     )
                 ):
